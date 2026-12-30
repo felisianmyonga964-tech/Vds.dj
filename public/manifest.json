@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "VDS.LEGA.DJ MOBILE PRO",
+  "short_name": "VDS.LEGA.DJ",
+  "description": "Professional landscape DJ audio and video mixing studio with dual rotating vinyl decks, 3-band EQ mixer, FX, sampler pads, and offline media library.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#04060c",
+  "theme_color": "#05070e",
+  "categories": ["music", "entertainment", "utilities"],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

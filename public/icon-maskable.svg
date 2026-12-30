@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#050811"/>
+  <circle cx="256" cy="272" r="132" fill="#0b0f19" stroke="#0095ff" stroke-width="14"/>
+  <path d="M256 140 A132 132 0 0 1 256 404" fill="none" stroke="#ff1f44" stroke-width="14"/>
+  <circle cx="256" cy="272" r="54" fill="#0f172a"/>
+  <path d="M206 130 L226 90 L256 118 L286 90 L306 130 Z" fill="#facc15"/>
+  <text x="256" y="284" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="36" fill="#ffffff">VDS</text>
+</svg>

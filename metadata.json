@@ -1,0 +1,6 @@
+{
+  "name": "VDS.LEGA.DJ MOBILE PRO",
+  "description": "Professional landscape DJ audio and video mixing studio with dual rotating vinyl decks, 3-band EQ mixer, live FX, sampler pads, recording, and offline media library.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
