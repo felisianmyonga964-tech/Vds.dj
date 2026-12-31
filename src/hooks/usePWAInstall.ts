@@ -56,6 +56,7 @@ export function registerOfflineServiceWorker() {
   if (
     typeof window !== 'undefined' &&
     'serviceWorker' in navigator &&
+    window.location.hostname !== 'appassets.androidplatform.net' &&
     (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
   ) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
