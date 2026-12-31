@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Crown } from 'lucide-react';
 import { DeckId, ScratchFeel } from '../types/dj';
 import { djEngine } from '../audio/djEngine';
 
@@ -10,14 +11,15 @@ interface JogWheelProps {
   progress: number; // 0..1
   scratchSensitivity: number;
   scratchFeel: ScratchFeel;
+  skin?: 'hardware' | 'djay';
   liteMode?: boolean;
   onScratchStateChange: (active: boolean) => void;
 }
 
 const SEC_PER_REV_BY_FEEL: Record<ScratchFeel, number> = {
-  tight: 1.15,    // Battle scratch / quick chirps
-  balanced: 1.8,  // Classic 33.3 RPM club feel
-  loose: 2.55,    // Wide smooth sweep
+  tight: 1.15,
+  balanced: 1.8,
+  loose: 2.55,
 };
 
 export const JogWheel: React.FC<JogWheelProps> = ({
@@ -28,6 +30,7 @@ export const JogWheel: React.FC<JogWheelProps> = ({
   progress,
   scratchSensitivity,
   scratchFeel,
+  skin = 'djay',
   liteMode = false,
   onScratchStateChange,
 }) => {
@@ -41,17 +44,19 @@ export const JogWheel: React.FC<JogWheelProps> = ({
   const [touchIndicator, setTouchIndicator] = useState<'none' | 'fwd' | 'rev' | 'bend'>('none');
 
   const isBlue = deckId === 'A';
-  const accentHex = isBlue ? '#009dff' : '#ff1f44';
+  const accentHex = isBlue
+    ? skin === 'djay' ? '#00c8ff' : '#009dff'
+    : skin === 'djay' ? '#ff24b2' : '#ff1f44';
+  const accentSoft = isBlue
+    ? skin === 'djay' ? 'rgba(0, 200, 255, 0.28)' : 'rgba(0, 157, 255, 0.25)'
+    : skin === 'djay' ? 'rgba(255, 36, 178, 0.28)' : 'rgba(255, 31, 68, 0.25)';
   const isTouching = touchIndicator !== 'none';
+
   const accentGlow = liteMode
     ? 'none'
-    : isBlue
-      ? isTouching
-        ? '0 0 32px rgba(0, 195, 255, 0.95), inset 0 0 24px rgba(0, 180, 255, 0.55)'
-        : '0 0 22px rgba(0, 157, 255, 0.72), inset 0 0 18px rgba(0, 157, 255, 0.35)'
-      : isTouching
-        ? '0 0 32px rgba(255, 46, 85, 0.95), inset 0 0 24px rgba(255, 46, 85, 0.55)'
-        : '0 0 22px rgba(255, 31, 68, 0.72), inset 0 0 18px rgba(255, 31, 68, 0.35)';
+    : isTouching
+      ? `0 0 36px ${accentHex}, inset 0 0 26px ${accentSoft}`
+      : `0 0 22px ${accentHex}aa, inset 0 0 18px ${accentSoft}`;
 
   // Smooth hardware platter rotation locked to playback speed
   useEffect(() => {
@@ -62,7 +67,6 @@ export const JogWheel: React.FC<JogWheelProps> = ({
       prev = now;
       if (isPlaying && dragModeRef.current !== 'scratch') {
         const rate = Math.max(0.5, 1 + tempo);
-        // Classic 33.3 RPM feel scaled subtly by BPM
         const degPerSec = 200 * rate * (bpm / 120);
         angleRef.current = (angleRef.current + degPerSec * dt) % 360;
         if (discRef.current) {
@@ -98,8 +102,7 @@ export const JogWheel: React.FC<JogWheelProps> = ({
     lastTimeRef.current = performance.now();
     smoothedVelRef.current = 0;
 
-    // Outer 18% neon rim acts as beat-nudge / pitch-bend when playing; inner vinyl scratches directly
-    if (normRadius >= 0.82 && isPlaying) {
+    if (normRadius >= 0.84 && isPlaying) {
       dragModeRef.current = 'bend';
       setTouchIndicator('bend');
     } else {
@@ -129,7 +132,6 @@ export const JogWheel: React.FC<JogWheelProps> = ({
 
     const secPerRev = SEC_PER_REV_BY_FEEL[scratchFeel] * scratchSensitivity;
     const deltaSeconds = (deltaRad / (Math.PI * 2)) * secPerRev;
-    // Normalized speed ratio: 1.0 == moving hand at natural 33.3 RPM record speed
     const instVelRatio = deltaSeconds / dt;
     smoothedVelRef.current = smoothedVelRef.current * 0.45 + instVelRatio * 0.55;
 
@@ -163,42 +165,11 @@ export const JogWheel: React.FC<JogWheelProps> = ({
     }
   };
 
-  const arcRadius = 46;
-  const arcCircumference = 2 * Math.PI * arcRadius;
-  const dashOffset = arcCircumference * (1 - Math.max(0.04, Math.min(1, progress)));
+  // Tonearm gently pivots inward onto the vinyl as the track plays
+  const tonearmDeg = isPlaying ? 24 + Math.min(1, progress) * 14 : 6;
 
   return (
     <div className="relative flex items-center justify-center w-full h-full select-none">
-      {/* Outer decorative pitch/level arc */}
-      <svg
-        viewBox="0 0 100 100"
-        className="absolute inset-0 w-full h-full pointer-events-none"
-        style={{ transform: 'rotate(-90deg)' }}
-      >
-        <circle
-          cx="50"
-          cy="50"
-          r={arcRadius}
-          fill="none"
-          stroke={isBlue ? 'rgba(0,157,255,0.16)' : 'rgba(255,31,68,0.16)'}
-          strokeWidth="2.2"
-        />
-        <circle
-          cx="50"
-          cy="50"
-          r={arcRadius}
-          fill="none"
-          stroke={accentHex}
-          strokeWidth={isTouching ? '3.4' : '2.6'}
-          strokeLinecap="round"
-          strokeDasharray={arcCircumference}
-          strokeDashoffset={dashOffset}
-          style={{
-            filter: liteMode ? 'none' : `drop-shadow(0 0 4px ${accentHex})`,
-          }}
-        />
-      </svg>
-
       {/* Main touchable vinyl platter */}
       <div
         ref={wheelRef}
@@ -206,9 +177,9 @@ export const JogWheel: React.FC<JogWheelProps> = ({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative aspect-square h-[88%] max-h-[250px] max-w-[250px] rounded-full cursor-grab active:cursor-grabbing touch-none flex items-center justify-center transition-shadow duration-100"
+        className="relative aspect-square w-auto h-[92%] max-w-full max-h-[340px] rounded-full cursor-grab active:cursor-grabbing touch-none flex items-center justify-center transition-shadow duration-150"
         style={{
-          background: 'radial-gradient(circle, #111827 58%, #04070e 100%)',
+          background: 'radial-gradient(circle, #0d1322 62%, #03050c 100%)',
           border: `3px solid ${accentHex}`,
           boxShadow: accentGlow,
         }}
@@ -218,56 +189,149 @@ export const JogWheel: React.FC<JogWheelProps> = ({
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}
       >
+        {/* Outer classic Technics-style silver strobe dot ring */}
+        <svg viewBox="0 0 120 120" className="absolute inset-0 w-full h-full pointer-events-none">
+          <circle
+            cx="60"
+            cy="60"
+            r="56.5"
+            fill="none"
+            stroke="rgba(226,232,240,0.42)"
+            strokeWidth="2.4"
+            strokeDasharray="1.4 2.8"
+          />
+          <circle
+            cx="60"
+            cy="60"
+            r="53.5"
+            fill="none"
+            stroke="rgba(255,255,255,0.22)"
+            strokeWidth="1.2"
+            strokeDasharray="0.9 2.1"
+          />
+          {/* Live playback progress arc */}
+          <circle
+            cx="60"
+            cy="60"
+            r="58.8"
+            fill="none"
+            stroke={accentHex}
+            strokeWidth="1.6"
+            strokeDasharray={`${Math.PI * 2 * 58.8}`}
+            strokeDashoffset={`${Math.PI * 2 * 58.8 * (1 - Math.max(0.02, Math.min(1, progress)))}`}
+            transform="rotate(-90 60 60)"
+          />
+        </svg>
+
         {/* Rotating vinyl disc */}
         <div
           ref={discRef}
-          className="relative w-[92%] h-[92%] rounded-full vinyl-disc overflow-hidden flex items-center justify-center will-change-transform"
+          className="relative w-[84%] h-[84%] rounded-full vinyl-disc overflow-hidden flex items-center justify-center will-change-transform border border-white/10"
         >
-          {/* Specular sheen */}
+          {/* Rich metallic specular sheen */}
           <div className="absolute inset-0 rounded-full vinyl-sheen pointer-events-none" />
 
-          {/* Subtle slipmat marker line so rotation/scratch position is crystal clear */}
+          {/* Bright marker dot for unmistakable spin & scratch feedback */}
           <div
-            className="absolute top-1.5 left-1/2 -translate-x-1/2 w-[3px] h-[22%] rounded-full opacity-90"
+            className="absolute top-1.5 left-1/2 -translate-x-1/2 w-[3.5px] h-[18%] rounded-full opacity-95"
             style={{
               backgroundColor: isTouching ? '#ffffff' : accentHex,
               boxShadow: `0 0 8px ${accentHex}`,
             }}
           />
 
-          {/* Center label ring */}
+          {/* Center label ring matching approved crown + VDS DJ emblem */}
           <div
-            className="relative w-[42%] h-[42%] rounded-full bg-gradient-to-br from-[#0e1422] via-[#050810] to-[#0b101c] flex flex-col items-center justify-center border-2"
+            className="relative w-[42%] h-[42%] rounded-full flex flex-col items-center justify-center border-2"
             style={{
-              borderColor: isTouching
-                ? '#ffffff'
-                : isBlue
-                  ? 'rgba(56,189,248,0.55)'
-                  : 'rgba(251,113,133,0.55)',
-              boxShadow: 'inset 0 2px 10px rgba(0,0,0,0.85)',
+              background: isBlue
+                ? 'radial-gradient(circle, #06285a 0%, #030712 72%)'
+                : 'radial-gradient(circle, #3d0944 0%, #040712 72%)',
+              borderColor: isTouching ? '#ffffff' : accentHex,
+              boxShadow: liteMode ? 'none' : `0 0 18px ${accentSoft}, inset 0 0 12px ${accentSoft}`,
             }}
           >
-            <span className="font-display italic font-extrabold text-sm sm:text-base leading-none tracking-wide text-white">
+            <Crown
+              className="w-4 h-4 sm:w-5 sm:h-5 mb-0.5"
+              style={{
+                color: accentHex,
+                fill: accentHex,
+                filter: liteMode ? 'none' : `drop-shadow(0 0 6px ${accentHex})`,
+              }}
+            />
+            <span className="font-display italic font-extrabold text-sm sm:text-lg leading-none tracking-wider text-white">
               VDS
             </span>
-            <div className="flex items-center gap-0.5 leading-none mt-0.5">
-              <span className="font-display italic font-extrabold text-xs sm:text-sm text-white">DJ</span>
-              <span
-                className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] text-[7px] text-white font-bold"
-                style={{ backgroundColor: '#ff1f3d' }}
-              >
-                ▶
-              </span>
-            </div>
+            <span className="font-display italic font-extrabold text-[11px] sm:text-sm leading-none tracking-wider text-white mt-0.5">
+              DJ
+            </span>
           </div>
         </div>
+
+        {/* Realistic metallic turntable tonearm SVG on the right shoulder of each platter */}
+        <svg
+          viewBox="0 0 100 100"
+          className="pointer-events-none absolute -top-[4%] -right-[6%] w-[44%] h-[92%] overflow-visible"
+          style={{ filter: liteMode ? 'none' : 'drop-shadow(0 4px 6px rgba(0,0,0,0.8))' }}
+          aria-hidden="true"
+        >
+          {/* Pivot gimbal housing */}
+          <circle cx="72" cy="14" r="10.5" fill="#1e293b" stroke="#64748b" strokeWidth="1.5" />
+          <circle cx="72" cy="14" r="6" fill="#0f172a" stroke="#94a3b8" strokeWidth="1" />
+          <circle cx="72" cy="14" r="2.2" fill="#e2e8f0" />
+          {/* Rotating chrome S-arm + headshell */}
+          <g
+            style={{
+              transformOrigin: '72px 14px',
+              transform: `rotate(${tonearmDeg}deg)`,
+              transition: 'transform 350ms cubic-bezier(0.16, 1, 0.3, 1)',
+            }}
+          >
+            {/* Counterweight */}
+            <rect x="66" y="0" width="12" height="6" rx="2" fill="#94a3b8" stroke="#0f172a" strokeWidth="0.8" />
+            {/* Main chrome tube */}
+            <path
+              d="M72 14 L72 48 Q72 64 56 76"
+              fill="none"
+              stroke="url(#armChrome)"
+              strokeWidth="3.6"
+              strokeLinecap="round"
+            />
+            <path
+              d="M72 14 L72 48 Q72 64 56 76"
+              fill="none"
+              stroke="rgba(255,255,255,0.65)"
+              strokeWidth="1"
+              strokeLinecap="round"
+            />
+            {/* Headshell cartridge */}
+            <rect
+              x="46"
+              y="72"
+              width="12"
+              height="6"
+              rx="1.5"
+              transform="rotate(-38 52 75)"
+              fill="#cbd5e1"
+              stroke="#0f172a"
+              strokeWidth="0.9"
+            />
+          </g>
+          <defs>
+            <linearGradient id="armChrome" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stopColor="#475569" />
+              <stop offset="45%" stopColor="#f8fafc" />
+              <stop offset="100%" stopColor="#334155" />
+            </linearGradient>
+          </defs>
+        </svg>
 
         {/* Live tactile scratch direction readout */}
         {isTouching && (
           <div
-            className="pointer-events-none absolute -bottom-1.5 px-2 py-0.5 rounded text-[8px] font-mono font-bold tracking-wider uppercase border text-white"
+            className="pointer-events-none absolute -bottom-2 px-2.5 py-0.5 rounded text-[9px] font-mono font-bold tracking-wider uppercase border text-white"
             style={{
-              backgroundColor: 'rgba(4,7,15,0.92)',
+              backgroundColor: 'rgba(4,7,15,0.94)',
               borderColor: accentHex,
               boxShadow: `0 0 10px ${accentHex}`,
             }}

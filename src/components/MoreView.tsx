@@ -220,8 +220,14 @@ export const MoreView: React.FC<MoreViewProps> = ({
   const [section, setSection] = useState<'recordings' | 'samples' | 'android'>(initialSection);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 backdrop-blur-sm p-2 sm:p-4 pb-16">
-      <div className="hardware-panel rounded-xl w-full max-w-4xl h-full max-h-[86vh] flex flex-col overflow-hidden border border-slate-600/50">
+    <div
+      className="fixed top-[46px] bottom-[56px] inset-x-0 z-40 flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-2 sm:p-3"
+      onClick={onClose}
+    >
+      <div
+        className="hardware-panel rounded-xl w-full max-w-4xl h-full max-h-full flex flex-col overflow-hidden border border-cyan-500/35"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-700/60 bg-[#080d18]">
           <div className="flex items-center gap-1.5">
             <button

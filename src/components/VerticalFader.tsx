@@ -23,7 +23,7 @@ export const VerticalFader: React.FC<VerticalFaderProps> = ({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const isBlue = deckId === 'A';
-  const accent = isBlue ? '#15a6ff' : '#ff294c';
+  const accent = isBlue ? '#00c8ff' : '#ff24b2';
 
   const updateFromClientY = (clientY: number) => {
     const el = trackRef.current;

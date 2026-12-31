@@ -12,7 +12,7 @@ export const EqKnob: React.FC<EqKnobProps> = ({ deckId, label, value, onChange }
   const startYRef = useRef(0);
   const startValRef = useRef(0);
   const isBlue = deckId === 'A';
-  const accent = isBlue ? '#15b8ff' : '#ff294c';
+  const accent = isBlue ? '#00c8ff' : '#ff24b2';
 
   const deg = value * 135; // -135 to +135 degrees
   const pct = (value + 1) / 2;

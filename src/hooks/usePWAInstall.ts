@@ -53,12 +53,36 @@ export function usePWAInstall() {
 }
 
 export function registerOfflineServiceWorker() {
-  if (
-    typeof window !== 'undefined' &&
-    'serviceWorker' in navigator &&
-    window.location.hostname !== 'appassets.androidplatform.net' &&
-    (window.location.protocol === 'https:' || window.location.hostname === 'localhost')
-  ) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+  const host = window.location.hostname;
+  const isDevOrPreview =
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.includes('ais-dev-') ||
+    host.includes('ais-pre-') ||
+    host.endsWith('.run.app') ||
+    host === 'appassets.androidplatform.net';
+
+  if (isDevOrPreview) {
+    // Clear any stale cached preview build so layout updates appear immediately
+    navigator.serviceWorker
+      .getRegistrations()
+      .then((regs) => Promise.all(regs.map((r) => r.unregister())))
+      .catch(() => {});
+    if ('caches' in window) {
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((k) => caches.delete(k))))
+        .catch(() => {});
+    }
+    return;
+  }
+
+  if (window.location.protocol === 'https:') {
+    navigator.serviceWorker
+      .register('./sw.js', { updateViaCache: 'none' })
+      .then((reg) => reg.update().catch(() => {}))
+      .catch(() => {});
   }
 }
